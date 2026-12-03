@@ -8,6 +8,11 @@ Instead of treating every AI prediction as equally reliable, TumorGuard combines
 
 > **Disclaimer:** TumorGuard AI is a research and educational prototype. It is **not a clinical diagnostic device** and must not be used for medical diagnosis or treatment decisions.
 
+> **Status note (current frontend):** the application in `src/` is now a command-centre interface for the Python backend
+> (see [`FRONTEND.md`](FRONTEND.md) and [`BACKEND.md`](BACKEND.md)). It runs no in-browser inference, shows no combined
+> reliability score or SAFE / NEEDS ATTENTION verdict, and has no built-in sample scenarios. The feature list below
+> describes the earlier browser-only simulation, which is retained unchanged in `src/legacy/` for reference only.
+
 ---
 
 ## Key Features

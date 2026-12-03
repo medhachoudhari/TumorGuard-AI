@@ -19,3 +19,13 @@ outputs/
 *.pt
 *.pth
 *.ckpt
+.pytest_cache/
+
+# MRI volumes and analysis outputs (never commit imaging data)
+*.nii
+*.nii.gz
+tumorguard_volume_outputs.zip
+
+# Environment files (the template .env.example is tracked)
+.env.*
+!.env.example
