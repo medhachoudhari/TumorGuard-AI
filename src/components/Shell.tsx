@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router-dom';
+import { ErrorBoundary } from './ErrorBoundary';
 import { Activity, Boxes, ChevronLeft, ChevronRight, FileText, FlaskConical, FolderOpen, Gauge, Layers, LayoutDashboard, PlusCircle, ScanLine, Settings, Waves } from 'lucide-react';
 import { useBackend } from '../state/backend';
 import { useCases } from '../state/cases';
@@ -69,7 +70,7 @@ export function Shell() {
             <StatusDot tone={st.tone} label={st.label} />
           </div>
         </header>
-        <main id="main" className="content" tabIndex={-1}><Outlet /></main>
+        <main id="main" className="content" tabIndex={-1}><ErrorBoundary key={loc.pathname}><Outlet /></ErrorBoundary></main>
       </div>
     </div>
   );

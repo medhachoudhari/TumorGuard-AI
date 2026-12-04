@@ -21,7 +21,7 @@ export interface CaseRecord {
 export interface Session { files: Partial<Record<Modality, File>>; volumes: Partial<Record<OutputName, Blob>> }
 export interface JobState { phase: 'uploading' | 'processing'; loaded: number; total: number; startedAt: number }
 
-export const DEFAULT_OPTIONS: AnalysisOptions = { numPasses: 10, seed: 0, stabilityRuns: 0, batchSize: null };
+export const DEFAULT_OPTIONS: AnalysisOptions = { numPasses: 5, seed: 0, stabilityRuns: 0, batchSize: null };
 const KEY = 'tumorguard.cases.v1';
 const CURRENT = 'tumorguard.currentCase.v1';
 export const CASE_ID_RE = /^[A-Za-z0-9][A-Za-z0-9_-]{0,39}$/;

@@ -74,18 +74,20 @@ export interface GeometryAudit extends BlockBase {
   orientation: { note: string; axial_axis_code_index_increases_toward?: string };
   summary: {
     n_components: number; total_voxels: number; total_volume_mm3: number; total_volume_cm3: number;
-    largest_component_voxels: number; largest_component_volume_mm3: number; largest_component_fraction: number;
+    /** Absent when the mask is empty (status "empty"): the backend reports only the totals above. */
+    largest_component_voxels: number; largest_component_volume_mm3: number; largest_component_fraction: number | null;
     fragmentation_index_1_minus_largest_fraction: number; small_isolated_component_count: number;
     edge_touching_component_count: number; components_listed: number;
   };
   components: GeometryComponent[];
   components_not_listed: number;
+  /** null when the mask is empty (status "empty"). */
   spatial: {
     coordinate_note: string; centroid_voxel: number[]; centroid_world_mm: number[];
     bbox_voxel: { min: number[]; max_inclusive: number[] }; extent_mm_voxel_aligned_box: number[];
     bbox_world_mm: { min: number[]; max: number[] };
     axial_distribution: { slice_voxel_counts: number[]; first_slice: number; last_slice: number; occupied_slices: number; span_mm: number; max_gap_slices: number };
-  };
+  } | null;
 }
 
 export interface RegionStats { n: number; mean?: number; median?: number; std?: number | null; mad?: number; min?: number; max?: number; p95?: number; percentiles?: Record<string, number>; n_total?: number; systematic_stride?: number }

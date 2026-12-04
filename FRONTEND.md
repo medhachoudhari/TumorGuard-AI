@@ -58,8 +58,11 @@ src/
 - **Uncertainty maps.** NaN (unprocessed slices) is drawn transparent, never as zero. Colour scales are per case.
 - **Wording.** No combined score, grade, diagnosis or correct/incorrect label. Observed evidence, potential concerns and unavailable evidence are always shown separately; thresholds are labelled provisional and not clinically validated.
 
+- **Geometry Lab 3D view (display only).** On request ("Show 3D view") a Web Worker decompresses the mask, crops it to its bounding box plus a margin and block-max-pools it to ≤ 96 voxels on the longest axis, producing a **separate** uint8 NIfTI that Niivue draws in render mode (`src/lib/vizVolume.ts`, `vizWorker.ts`, `vizClient.ts`, `components/Mask3DView.tsx`). The source file is never modified or resampled; the display copy keeps the original orientation and voxel proportions; no reported measurement is derived from it (all come from the backend on the full-resolution mask). Progress and Cancel are shown; finished previews are cached per mask (same file object), and returning to the page does not rebuild them. An empty mask shows a message instead of a 3D view. If WebGL2 or Web Workers are unavailable the 3D panel says so and the measurements remain available.
+- **Failure containment.** Each page renders inside an error boundary, so a render exception shows a message and leaves navigation usable instead of a blank screen. An empty predicted mask (`status: "empty"`, `spatial: null`) is handled explicitly in the Geometry Lab.
+
 ## Testing
-No JavaScript test runner is configured (none was added). Verification performed: `tsc --noEmit` (strict), `vite build`, and a scripted Chromium
+`node tests/frontend/vizVolume.test.mjs` runs 18 dependency-free unit tests of the display-copy builder (brute-force pooling reference, world-position placement of every foreground voxel for sform/qform/flipped/anisotropic grids, source bytes unchanged, datatypes, gzip, malformed input, a 240×240×155 grid); it bundles the TypeScript with esbuild (already a Vite dependency). No JavaScript test runner is configured (none was added). Verification performed: `tsc --noEmit` (strict), `vite build`, and a scripted Chromium
 end-to-end run (Playwright) against the live backend covering empty states, upload validation, a real analysis, viewer rendering and overlay,
 all labs, report sections and download, the `/audit/report` and `/evaluate/ground-truth` calls, backend rejection, reload persistence and backend disconnection.
 These runs used synthetic phantoms and say nothing about real-MRI performance.

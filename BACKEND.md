@@ -157,6 +157,16 @@ grid have staircase edges that inflate surface/boundary measures and make small 
 component membership; PCA axes describe an equivalent ellipsoid; the orientation assumed for model inference (LPS) is **unverified** and
 no laterality/anatomical-location claim is made; world coordinates describe the supplied affine only.
 
+### Profile and cache of `POST /geometry/analyze`
+Profiled before changing anything (4 CPUs, synthetic masks, 240×240×155): `analyze_mask` takes 0.2–0.5 s (largest case: an irregular
+20-component lesion, 0.48 s); an uploaded `.nii.gz` costs ≈ 0.7 s end to end (`load_mask` ≈ 0.02 s). It is already vectorised
+(`scipy.ndimage.label`, `bincount` moments, one cropped marching-cubes call and one convex hull per analysed component), and the remaining
+time is inside C code, so the metric code was **not** rewritten. Responses are ≤ 94 KB. What was added is a bounded in-process LRU cache
+(`tumorguard/geometry_cache.py`, 16 finished reports, never masks or MRI data) keyed by SHA-256 of the uploaded file bytes + connectivity +
+every resolved config field + filename + voxel limit; failures are never cached. A repeat identical request skips parsing and analysis
+(0.79 s → 0.005 s measured in-process) and is flagged by the `X-TumorGuard-Cache: hit|miss` header; the body is byte-identical, and the
+`timing_s` inside a cached report describes the original computation. The cache is per process (not shared between workers) and is lost on restart.
+
 ## Phases D–F (signal, uncertainty, evidence report)
 Full detail, formulas and status labels: **`PHASE_DEF_REPORT.md`**. Summary:
 - `tumorguard/signal.py` (D): per-modality intensity of inside / ring (`ring_mm`) / far-field tissue and contrast metrics (median difference, Cohen's d, robust MAD effect, AUC, separation). Read-only; rejects shape/affine/orientation mismatch; never resamples.

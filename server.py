@@ -24,6 +24,7 @@ from tumorguard.config import DROPOUT_RATE, MODALITIES, MODEL_INPUT_SIZE, Settin
 from tumorguard.audit_report import build_audit_report, report_from_result
 from tumorguard.evaluation import EvaluationConfig, evaluate_against_ground_truth
 from tumorguard.geometry import GeometryConfig, analyze_mask
+from tumorguard.geometry_cache import GeometryCache, cache_key, file_sha256
 from tumorguard.signal import SignalConfig, analyze_signal
 from tumorguard.stability import MAX_STABILITY_RUNS, run_stability
 from tumorguard.inference import InputValidationError, load_mask, load_study, load_volume, predict_slice
@@ -328,6 +329,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         return VolumeResponse(**{**out, "findings": [ErrorItem(**f) for f in out["findings"]]})
 
     # ------------------------------------------------------------------ geometry (Phase C)
+    geometry_cache = GeometryCache(max_entries=16)
+
     @app.post(
         "/geometry/analyze",
         response_model=GeometryAuditResponse,
@@ -335,6 +338,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     )
     async def geometry_analyze(
         request: Request,
+        response: Response,
         mask: UploadFile | None = File(None, description="binary segmentation mask, .nii/.nii.gz (values 0/1)"),
         connectivity: int = Query(26, description="voxel connectivity for connected components: 6, 18 or 26"),
         config: str | None = Query(None, description="optional JSON object overriding PROVISIONAL geometry thresholds"),
@@ -362,12 +366,19 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
             def work():
                 cfg = GeometryConfig.from_dict({"connectivity": connectivity, **overrides})
+                key = cache_key(file_sha256(paths["mask"]), cfg, mask.filename, settings.max_voxels)
+                hit = geometry_cache.get(key)
+                if hit is not None:
+                    return hit, True
                 data, affine, zooms = load_mask(paths["mask"], "mask", settings.max_voxels)
-                return analyze_mask(data, affine, cfg, context={"source": "uploaded mask, analysed on its own grid", "filename": mask.filename},
-                                    max_voxels=settings.max_voxels)
+                rep = analyze_mask(data, affine, cfg, context={"source": "uploaded mask, analysed on its own grid", "filename": mask.filename},
+                                   max_voxels=settings.max_voxels)
+                geometry_cache.put(key, rep)
+                return rep, False
 
             try:
-                audit = await run_in_threadpool(work)
+                audit, from_cache = await run_in_threadpool(work)
+                response.headers["X-TumorGuard-Cache"] = "hit" if from_cache else "miss"
             except InputValidationError as exc:
                 return err_from(exc)
             except Exception as exc:

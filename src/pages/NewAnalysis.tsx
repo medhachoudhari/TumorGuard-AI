@@ -9,6 +9,16 @@ import { CaseSelector, ErrorState, FileSlot, Note, PageHeader, Panel, ProgressBa
 import { bytes } from '../lib/format';
 import { suggestId } from './Cases';
 
+/** Time hints come from the CPU measurements in BACKEND.md (4 cores, 240×240×155): ≈5 s for the deterministic pass and ≈65 s
+ *  for 10 MC passes, i.e. roughly 6 s per pass; the 2- and 5-pass figures are interpolated from that, not measured separately.
+ *  They are indications only; your machine will differ. */
+const PRESETS: { label: string; passes: number; hint: string }[] = [
+  { label: 'Fast', passes: 0, hint: '≈ 5 s · no uncertainty' },
+  { label: 'Quick Audit', passes: 2, hint: '≈ 15–20 s · 2 passes, limited uncertainty' },
+  { label: 'Balanced', passes: 5, hint: '≈ 35 s · 5 passes' },
+  { label: 'Standard', passes: 10, hint: '≈ 65 s · 10 passes' },
+];
+
 const HINTS: Record<Modality, string> = { flair: 'Fluid-attenuated inversion recovery', t1ce: 'T1-weighted, contrast-enhanced', t2: 'T2-weighted' };
 
 export default function NewAnalysis() {
@@ -116,6 +126,13 @@ export default function NewAnalysis() {
       </Panel>
 
       <Panel title="4 · Options">
+        <fieldset><legend>Speed preset (sets MC passes)</legend>
+          <div className="seg" role="radiogroup" aria-label="Speed preset">
+            {PRESETS.map((p) => <button key={p.label} role="radio" aria-checked={opts.numPasses === p.passes} className={opts.numPasses === p.passes ? 'on' : ''} onClick={() => setOpts({ ...opts, numPasses: p.passes, stabilityRuns: p.passes === 0 ? 0 : opts.stabilityRuns })}>{p.label} <span className="preset-hint">{p.hint}</span></button>)}
+          </div>
+          <p className="muted small">Run time is dominated by MC Dropout: every pass re-runs the network on every slice, and the dropout sits in all blocks, so passes cannot share work. Fewer passes are faster but give noisier uncertainty maps (the report flags fewer than 10 passes). “Fast” skips uncertainty; geometry, signal and the mask are unaffected. Time hints are approximate, interpolated from the CPU measurements in BACKEND.md.</p>
+          {opts.numPasses === 2 && <Note tone="warn"><strong>Quick Audit uses only 2 MC Dropout passes.</strong> The variance is estimated from two samples per voxel, so the uncertainty maps and region statistics are a limited, noisy estimate: they can change substantially with a different seed, and stability across runs will be poor. Use it for a fast look, not for conclusions about uncertainty. The report records the number of passes actually used and flags the low count.</Note>}
+        </fieldset>
         <div className="form-grid">
           <label>MC Dropout passes<input type="number" min={0} max={50} value={opts.numPasses} onChange={(e) => setOpts({ ...opts, numPasses: Number(e.target.value) })} aria-describedby="passes-h" />
             <small id="passes-h" className="muted">0 disables uncertainty. 2–50 enables it; run time grows linearly (see BACKEND.md for measured CPU times).</small></label>
