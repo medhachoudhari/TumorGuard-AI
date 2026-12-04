@@ -7,7 +7,7 @@ import { useCases } from '../state/cases';
 import { StatusDot, type Tone } from './ui';
 
 const NAV = [
-  { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
+  { to: '/app', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/cases', label: 'MRI Cases', icon: FolderOpen },
   { to: '/analysis/new', label: 'New Analysis', icon: PlusCircle },
   { to: '/viewer', label: 'MRI Viewer', icon: ScanLine },
@@ -42,7 +42,7 @@ export function Shell() {
     <div className={`shell ${collapsed ? 'collapsed' : ''}`}>
       <a className="skip" href="#main">Skip to content</a>
       <aside className="sidebar" aria-label="Primary">
-        <Link to="/" className="brand" aria-label="TumorGuard overview">
+        <Link to="/app" className="brand" aria-label="TumorGuard overview">
           <Layers size={22} aria-hidden /><span className="brand-text"><strong>TumorGuard</strong><small>Prediction audit</small></span>
         </Link>
         <nav>
@@ -62,7 +62,7 @@ export function Shell() {
       <div className="main-col">
         <header className="topbar">
           <nav aria-label="Breadcrumb" className="crumbs">
-            <Link to="/">TumorGuard</Link><span aria-hidden>/</span><strong>{title}</strong>
+            <Link to="/app">TumorGuard</Link><span aria-hidden>/</span><strong>{title}</strong>
             {current && <><span aria-hidden>/</span><span className="case-chip mono" title="Current case">{current.id}</span></>}
           </nav>
           <div className="topbar-right">

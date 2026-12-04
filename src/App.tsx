@@ -15,17 +15,20 @@ import SettingsPage from './pages/Settings';
 // Niivue is large; load it only when a viewer page is opened.
 const Viewer = lazy(() => import('./pages/Viewer'));
 const UncertaintyLab = lazy(() => import('./pages/UncertaintyLab'));
+// Public landing page at '/': outside the app shell and lazy, so three.js and its assets never enter the app bundle.
+const LandingPage = lazy(() => import('./pages/LandingPage'));
 
 function NotFound() {
-  return <EmptyState title="Page not found" action={<Link className="btn btn-primary" to="/">Back to overview</Link>}>This address does not match any workspace.</EmptyState>;
+  return <EmptyState title="Page not found" action={<Link className="btn btn-primary" to="/app">Back to overview</Link>}>This address does not match any workspace.</EmptyState>;
 }
 
 export default function App() {
   return (
     <Suspense fallback={<Loading label="Loading workspace" />}>
       <Routes>
+        <Route index element={<Suspense fallback={<div style={{ minHeight: '100vh', background: '#04070c' }} />}><LandingPage /></Suspense>} />
         <Route element={<Shell />}>
-          <Route index element={<Overview />} />
+          <Route path="app" element={<Overview />} />
           <Route path="cases" element={<Cases />} />
           <Route path="analysis/new" element={<NewAnalysis />} />
           <Route path="viewer" element={<Viewer />} />
